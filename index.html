@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Manual Dials + Rev Limiter + Engine Sound</title>
+  <style>
+    :root{
+      --bg:#070b14;
+      --card:#0c1224;
+      --border:#1b2642;
+      --text:#e7ecff;
+      --muted:#9aa6cf;
+      --accent:#7aa2ff;
+      --warn:#ffb86b;
+      --danger:#ff6b8b;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      background: radial-gradient(1200px 700px at 20% 10%, #101a3a 0%, var(--bg) 55%, #05070d 100%);
+      color:var(--text);
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+      overflow-x:hidden;
+    }
+    .wrap{width:min(1050px, 100%);display:grid;gap:18px;position:relative;}
+    .topbar{
+      background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+      border:1px solid var(--border);
+      border-radius:18px;
+      padding:14px 16px;
+      display:flex;
+      gap:12px;
+      align-items:center;
+      justify-content:space-between;
+      flex-wrap:wrap;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+    }
+    .controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+    select{
+      appearance:none;
+      background: rgba(255,255,255,0.06);
+      border:1px solid var(--border);
+      color:var(--text);
+      padding:10px 12px;
+      border-radius:12px;
+      outline:none;
+      font-weight:600;
+      cursor:pointer;
+    }
+    .pill{
+      padding:8px 10px;border-radius:999px;border:1px solid var(--border);
+      background: rgba(255,255,255,0.05);
+      color:var(--muted);
+      font-size:13px;
+      display:flex;gap:8px;align-items:center;
+      user-select:none;
+    }
+    .dot{
+      width:10px;height:10px;border-radius:99px;
+      background:#3a4a7a;
+      box-shadow: 0 0 0 3px rgba(122,162,255,0.12);
+    }
+    .dot.on{
+      background: var(--accent);
+      box-shadow: 0 0 0 3px rgba(122,162,255,0.22), 0 0 18px rgba(122,162,255,0.35);
+    }
+    .dot.warn.on{
+      background: var(--warn);
+      box-shadow: 0 0 0 3px rgba(255,184,107,0.22), 0 0 18px rgba(255,184,107,0.35);
+    }
+    .dot.danger.on{
+      background: var(--danger);
+      box-shadow: 0 0 0 3px rgba(255,107,139,0.22), 0 0 18px rgba(255,107,139,0.35);
+    }
+
+    .grid{display:grid;grid-template-columns: 1fr 1fr;gap:18px;}
+    @media (max-width: 860px){.grid{grid-template-columns:1fr}}
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+      border:1px solid var(--border);
+      border-radius:20px;
+      padding:16px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+      position:relative;
+      overflow:hidden;
+    }
+    .card::after{
+      content:"";
+      position:absolute;inset:-120px -120px auto auto;
+      width:240px;height:240px;
+      background: radial-gradient(circle at 30% 30%, rgba(122,162,255,0.22), transparent 62%);
+      pointer-events:none;
+      transform: rotate(8deg);
+    }
+
+    .dial{
+      width:100%;
+      aspect-ratio: 1 / 1;
+      max-height:420px;
+      display:grid;
+      place-items:center;
+      position:relative;
+      user-select:none;
+    }
+    .ring{
+      width:92%;height:92%;
+      border-radius:50%;
+      border:1px solid rgba(255,255,255,0.10);
+      background:
+        radial-gradient(circle at 50% 50%, rgba(0,0,0,0.0) 48%, rgba(0,0,0,0.35) 75%),
+        radial-gradient(circle at 50% 50%, rgba(122,162,255,0.08), rgba(0,0,0,0) 60%),
+        rgba(255,255,255,0.02);
+      box-shadow: inset 0 0 0 10px rgba(0,0,0,0.22);
+      position:relative;
+    }
+    .ticks{
+      position:absolute; inset:0;border-radius:50%;
+      -webkit-mask: radial-gradient(circle at 50% 50%, transparent 0 44%, #000 46%);
+      mask: radial-gradient(circle at 50% 50%, transparent 0 44%, #000 46%);
+      background: conic-gradient(from -120deg,
+        rgba(255,255,255,0.35) 0deg 1deg, transparent 1deg 10deg,
+        rgba(255,255,255,0.18) 10deg 11deg, transparent 11deg 20deg,
+        rgba(255,255,255,0.35) 20deg 21deg, transparent 21deg 30deg,
+        rgba(255,255,255,0.18) 30deg 31deg, transparent 31deg 40deg,
+        rgba(255,255,255,0.35) 40deg 41deg, transparent 41deg 50deg,
+        rgba(255,255,255,0.18) 50deg 51deg, transparent 51deg 60deg,
+        rgba(255,255,255,0.35) 60deg 61deg, transparent 61deg 70deg,
+        rgba(255,255,255,0.18) 70deg 71deg, transparent 71deg 80deg,
+        rgba(255,255,255,0.35) 80deg 81deg, transparent 81deg 90deg,
+        rgba(255,255,255,0.18) 90deg 91deg, transparent 91deg 100deg,
+        rgba(255,255,255,0.35) 100deg 101deg, transparent 101deg 110deg,
+        rgba(255,255,255,0.18) 110deg 111deg, transparent 111deg 120deg,
+        rgba(255,255,255,0.35) 120deg 121deg, transparent 121deg 130deg,
+        rgba(255,255,255,0.18) 130deg 131deg, transparent 131deg 140deg,
+        rgba(255,255,255,0.35) 140deg 141deg, transparent 141deg 150deg,
+        rgba(255,255,255,0.18) 150deg 151deg, transparent 151deg 160deg,
+        rgba(255,255,255,0.35) 160deg 161deg, transparent 161deg 170deg,
+        rgba(255,255,255,0.18) 170deg 171deg, transparent 171deg 180deg,
+        rgba(255,255,255,0.35) 180deg 181deg, transparent 181deg 240deg
+      );
+      opacity:0.9;
+    }
+
+    .needle{
+      position:absolute;width:4px;height:44%;
+      background: linear-gradient(180deg, var(--accent), rgba(122,162,255,0.25));
+      border-radius:999px;
+      top:14%;left:50%;
+      transform-origin: 50% 90%;
+      transform: translateX(-50%) rotate(-120deg);
+      box-shadow: 0 0 18px rgba(122,162,255,0.35);
+    }
+    .needle.danger{
+      background: linear-gradient(180deg, var(--danger), rgba(255,107,139,0.25));
+      box-shadow: 0 0 18px rgba(255,107,139,0.35);
+    }
+    .hub{
+      position:absolute;width:16%;height:16%;
+      border-radius:50%;
+      background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.18), rgba(255,255,255,0.03) 60%, rgba(0,0,0,0.35));
+      border:1px solid rgba(255,255,255,0.10);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    }
+    .label{position:absolute;bottom:10%;left:50%;transform:translateX(-50%);text-align:center;}
+    .label .title{font-weight:800;letter-spacing:0.08em;text-transform:uppercase;font-size:13px;color: var(--muted);}
+    .label .value{font-size:44px;font-weight:900;line-height:1.0;margin-top:6px;}
+    .label .unit{font-size:14px;color: var(--muted);margin-top:6px;}
+
+    .footer{
+      display:flex;gap:12px;flex-wrap:wrap;
+      align-items:center;justify-content:space-between;
+      color:var(--muted);font-size:13px;padding:0 4px;
+    }
+    kbd{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      background: rgba(255,255,255,0.06);
+      border:1px solid var(--border);
+      border-bottom-color: rgba(0,0,0,0.35);
+      padding:3px 7px;border-radius:8px;
+      color: var(--text);
+      font-weight:700;font-size:12px;
+    }
+
+    /* HUD overlay */
+    .hud{
+      position:fixed;
+      top:16px;
+      left:16px;
+      z-index:50;
+      padding:12px 12px;
+      border-radius:16px;
+      border:1px solid var(--border);
+      background: rgba(10,16,34,0.72);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+      min-width: 220px;
+    }
+    .hud h3{
+      margin:0 0 8px 0;
+      font-size:12px;
+      letter-spacing:0.14em;
+      text-transform:uppercase;
+      color:var(--muted);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+    }
+    .hud .row{
+      display:flex;
+      align-items:baseline;
+      justify-content:space-between;
+      gap:10px;
+      padding:3px 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .hud .k{color:var(--muted); font-size:12px;}
+    .hud .v{font-weight:900; font-size:14px;}
+    .hud .big{
+      font-size:34px;
+      font-weight:1000;
+      line-height:1;
+      letter-spacing:0.02em;
+    }
+    .hud .sub{
+      margin-top:6px;
+      color:var(--muted);
+      font-size:12px;
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    .badge{
+      border:1px solid var(--border);
+      background: rgba(255,255,255,0.05);
+      border-radius:999px;
+      padding:4px 8px;
+      font-weight:800;
+    }
+    .badge.warn{color:var(--warn)}
+    .badge.danger{color:var(--danger)}
+  </style>
+</head>
+
+<body>
+  <div class="hud" id="hud">
+    <h3>
+      HUD
+      <span class="badge" id="audioBadge">Audio: click/press to start</span>
+    </h3>
+    <div class="row">
+      <div class="k">Gear</div>
+      <div class="v big" id="hudGear">1</div>
+    </div>
+    <div class="row">
+      <div class="k">RPM</div>
+      <div class="v" id="hudRpm">0</div>
+    </div>
+    <div class="row">
+      <div class="k">Speed</div>
+      <div class="v" id="hudSpeed">0 km/h</div>
+    </div>
+    <div class="row">
+      <div class="k">Throttle</div>
+      <div class="v" id="hudThrottle">0%</div>
+    </div>
+    <div class="row">
+      <div class="k">Clutch</div>
+      <div class="v" id="hudClutch">Engaged</div>
+    </div>
+    <div class="sub">
+      <span class="badge" id="hudNeutral">Neutral: Off</span>
+      <span class="badge warn" id="hudLimiter" style="display:none;">Limiter: CUT</span>
+      <span class="badge warn" id="hudGrind" style="display:none;">GRIND</span>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="topbar">
+      <div class="controls">
+        <select id="engineSelect" title="Engine type"></select>
+
+        <div class="pill" title="Hold Space to accelerate">
+          <span class="dot" id="throttleDot"></span>
+          Throttle: <span id="throttleText">0%</span> (<kbd>Space</kbd>)
+        </div>
+
+        <div class="pill" title="Hold Left Shift for clutch">
+          <span class="dot warn" id="clutchDot"></span>
+          Clutch: <span id="clutchText">Engaged</span> (<kbd>LShift</kbd>)
+        </div>
+
+        <div class="pill" title="Neutral toggle">
+          <span class="dot" id="neutralDot"></span>
+          Neutral: <span id="neutralText">Off</span> (<kbd>N</kbd>)
+        </div>
+
+        <div class="pill" title="Manual shift">
+          Shift: <kbd>Q</kbd> down · <kbd>E</kbd> up
+        </div>
+      </div>
+
+      <div class="pill" title="Manual transmission-ish">
+        Gear: <strong id="gearText">1</strong> · Redline: <strong id="redlineText">—</strong> RPM ·
+        <span id="grindText" style="color:var(--warn); font-weight:800;"></span>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="dial" aria-label="RPM dial">
+          <div class="ring">
+            <div class="ticks"></div>
+            <div class="needle" id="rpmNeedle"></div>
+          </div>
+          <div class="hub"></div>
+          <div class="label">
+            <div class="title">RPM</div>
+            <div class="value" id="rpmValue">0</div>
+            <div class="unit">rev/min</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="dial" aria-label="Speed dial">
+          <div class="ring">
+            <div class="ticks"></div>
+            <div class="needle" id="speedNeedle"></div>
+          </div>
+          <div class="hub"></div>
+          <div class="label">
+            <div class="title">Speed</div>
+            <div class="value" id="speedValue">0</div>
+            <div class="unit">km/h</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div>
+        Controls: <kbd>Space</kbd> throttle · <kbd>LShift</kbd> clutch · <kbd>Q</kbd>/<kbd>E</kbd> gears · <kbd>N</kbd> neutral.
+      </div>
+      <div id="engineInfo"></div>
+    </div>
+  </div>
+
+  <script>
+    // ---------------- Engines ----------------
+    const ENGINES = [
+      { id:"i4", name:"Inline-4 (Economy)", idleRpm:800, redlineRpm:6500, maxRpm:7000, torque:155, engineBraking:0.18, finalDrive:3.85, gearRatios:[3.60,2.12,1.36,1.03,0.82], wheelRadiusM:0.31 },
+      { id:"v6", name:"V6 (Sport)", idleRpm:850, redlineRpm:7200, maxRpm:7800, torque:260, engineBraking:0.15, finalDrive:3.55, gearRatios:[3.25,2.05,1.42,1.08,0.86,0.72], wheelRadiusM:0.33 },
+      { id:"v8", name:"V8 (Muscle)", idleRpm:750, redlineRpm:6200, maxRpm:6800, torque:420, engineBraking:0.14, finalDrive:3.31, gearRatios:[2.97,2.07,1.43,1.00,0.84,0.56], wheelRadiusM:0.34 },
+      { id:"diesel", name:"Turbo Diesel (Low RPM)", idleRpm:700, redlineRpm:4500, maxRpm:4800, torque:380, engineBraking:0.22, finalDrive:3.90, gearRatios:[3.90,2.20,1.45,1.06,0.79,0.63], wheelRadiusM:0.33 },
+    ];
+
+    // ---------------- UI ----------------
+    const engineSelect = document.getElementById("engineSelect");
+    const rpmNeedle = document.getElementById("rpmNeedle");
+    const speedNeedle = document.getElementById("speedNeedle");
+    const rpmValueEl = document.getElementById("rpmValue");
+    const speedValueEl = document.getElementById("speedValue");
+    const throttleText = document.getElementById("throttleText");
+    const clutchText = document.getElementById("clutchText");
+    const neutralText = document.getElementById("neutralText");
+    const throttleDot = document.getElementById("throttleDot");
+    const clutchDot = document.getElementById("clutchDot");
+    const neutralDot = document.getElementById("neutralDot");
+    const gearText = document.getElementById("gearText");
+    const redlineText = document.getElementById("redlineText");
+    const engineInfo = document.getElementById("engineInfo");
+    const grindText = document.getElementById("grindText");
+
+    // HUD
+    const hudGear = document.getElementById("hudGear");
+    const hudRpm = document.getElementById("hudRpm");
+    const hudSpeed = document.getElementById("hudSpeed");
+    const hudThrottle = document.getElementById("hudThrottle");
+    const hudClutch = document.getElementById("hudClutch");
+    const hudNeutral = document.getElementById("hudNeutral");
+    const hudLimiter = document.getElementById("hudLimiter");
+    const hudGrind = document.getElementById("hudGrind");
+    const audioBadge = document.getElementById("audioBadge");
+
+    for (const e of ENGINES) {
+      const opt = document.createElement("option");
+      opt.value = e.id;
+      opt.textContent = e.name;
+      engineSelect.appendChild(opt);
+    }
+
+    // ---------------- Simulation ----------------
+    let engine = ENGINES[0];
+    let throttle = 0;     // 0..1
+    let clutch = false;   // LShift
+    let neutral = false;  // N toggle
+    let gear = 1;
+    let rpm = engine.idleRpm;
+    let speedMS = 0;
+
+    // physics-ish constants
+    const MASS = 1450;
+    const DRAG = 0.36;
+    const ROLL = 12.0;
+    const CLUTCH_MATCH_RATE = 10.0;
+    const RPM_RESPONSE = 8.0;
+    const THROTTLE_RAMP = 2.8;
+    const THROTTLE_FALL = 3.6;
+
+    // Rev limiter bounce
+    let limiterCut = 0; // seconds remaining of cut
+    const LIMITER_CUT_TIME = 0.10;   // cut duration
+    const LIMITER_RESET_RPM = 0.94;  // re-enable when rpm < 94% redline
+
+    // Shift / grind feedback
+    let shiftLock = 0;
+    let grindTimer = 0;
+
+    // Dials
+    const DIAL_MIN_ANGLE = -120;
+    const DIAL_MAX_ANGLE = 120;
+    const DIAL_SWEEP = DIAL_MAX_ANGLE - DIAL_MIN_ANGLE;
+    const SPEED_MAX_KMH = 260;
+
+    // ---------------- Audio (WebAudio) ----------------
+    let audioCtx = null;
+    let osc = null;
+    let gain = null;
+    let filter = null;
+    let audioOn = false;
+
+    function initAudio(){
+      if (audioOn) return;
+      try{
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        osc = audioCtx.createOscillator();
+        gain = audioCtx.createGain();
+        filter = audioCtx.createBiquadFilter();
+
+        // engine-ish sound chain: osc -> filter -> gain -> dest
+        osc.type = "sawtooth";
+        filter.type = "lowpass";
+        filter.frequency.value = 800;
+        filter.Q.value = 0.7;
+
+        gain.gain.value = 0.0001;
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start();
+        audioOn = true;
+        audioBadge.textContent = "Audio: ON";
+      }catch(err){
+        audioBadge.textContent = "Audio: blocked";
+      }
+    }
+
+    function setAudio(rpmNow, throttleNow, limiterActive){
+      if (!audioOn) return;
+
+      // frequency mapping: idle ~ 40-60hz, redline ~ 180-260hz depending engine
+      // keep it stable with a soft curve
+      const rpmN = clamp((rpmNow - engine.idleRpm) / Math.max(1, (engine.redlineRpm - engine.idleRpm)), 0, 1);
+      const baseHz = 45 + rpmN * 180;
+
+      // limiter makes it “stutter”
+      const hz = limiterActive ? baseHz * 0.55 : baseHz;
+
+      // volume from throttle + rpm (but never too loud)
+      const vol = clamp(0.02 + throttleNow * 0.20 + rpmN * 0.05, 0, 0.30);
+
+      // filter opens with throttle (more “bite”)
+      const cutoff = 600 + throttleNow * 2400 + rpmN * 600;
+
+      const t = audioCtx.currentTime;
+      osc.frequency.setTargetAtTime(hz, t, 0.02);
+      filter.frequency.setTargetAtTime(cutoff, t, 0.03);
+
+      // soft fade when not throttling
+      const targetGain = (speedMS > 0 || throttleNow > 0.03) ? vol : 0.01;
+      gain.gain.setTargetAtTime(targetGain, t, 0.04);
+    }
+
+    // Start audio on first user gesture (browser requirement)
+    window.addEventListener("pointerdown", initAudio, { once:false });
+    window.addEventListener("keydown", (e)=>{ initAudio(); }, { once:false });
+
+    // ---------------- Input ----------------
+    const keys = { space:false, lshift:false };
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space") { keys.space = true; e.preventDefault(); }
+      if (e.code === "ShiftLeft") { keys.lshift = true; e.preventDefault(); }
+
+      if (e.code === "KeyE") { tryShift(+1); e.preventDefault(); }
+      if (e.code === "KeyQ") { tryShift(-1); e.preventDefault(); }
+
+      if (e.code === "KeyN") {
+        neutral = !neutral;
+        updateHeader();
+        e.preventDefault();
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (e.code === "Space") { keys.space = false; e.preventDefault(); }
+      if (e.code === "ShiftLeft") { keys.lshift = false; e.preventDefault(); }
+    });
+
+    engineSelect.addEventListener("change", () => {
+      const next = ENGINES.find(x => x.id === engineSelect.value) || ENGINES[0];
+      engine = next;
+      rpm = clamp(rpm, engine.idleRpm, engine.maxRpm);
+      gear = clamp(gear, 1, engine.gearRatios.length);
+      updateHeader();
+    });
+
+    // ---------------- Helpers ----------------
+    const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+    const lerp = (a,b,t) => a + (b-a) * t;
+
+    function updateHeader(){
+      redlineText.textContent = engine.redlineRpm.toLocaleString();
+      engineInfo.textContent = `Idle ${engine.idleRpm} · Torque ${engine.torque} · Gears ${engine.gearRatios.length}`;
+
+      neutralText.textContent = neutral ? "On" : "Off";
+      neutralDot.classList.toggle("on", neutral);
+
+      const g = neutral ? "N" : String(gear);
+      gearText.textContent = g;
+      hudGear.textContent = g;
+
+      hudNeutral.textContent = `Neutral: ${neutral ? "On" : "Off"}`;
+    }
+    updateHeader();
+
+    function currentTotalRatio(){
+      if (neutral) return 0;
+      return engine.gearRatios[gear - 1] * engine.finalDrive;
+    }
+
+    function wheelRpmFromSpeed(speedMS){
+      const wheelCirc = 2 * Math.PI * engine.wheelRadiusM;
+      return (speedMS / wheelCirc) * 60;
+    }
+
+    function engineRpmFromSpeed(speedMS){
+      const ratio = currentTotalRatio();
+      if (ratio <= 0) return engine.idleRpm;
+      return wheelRpmFromSpeed(speedMS) * ratio;
+    }
+
+    function tryShift(dir){
+      if (shiftLock > 0) return;
+
+      if (neutral) {
+        gear = clamp(gear + dir, 1, engine.gearRatios.length);
+        shiftLock = 0.10;
+        updateHeader();
+        return;
+      }
+
+      const nextGear = clamp(gear + dir, 1, engine.gearRatios.length);
+      if (nextGear === gear) return;
+
+      if (!clutch) {
+        grindTimer = 0.55;
+        shiftLock = 0.25;
+        rpm = Math.max(engine.idleRpm, rpm - 600);
+      } else {
+        shiftLock = 0.12;
+      }
+
+      gear = nextGear;
+      updateHeader();
+    }
+
+    function setNeedle(needleEl, value01, danger=false){
+      const ang = DIAL_MIN_ANGLE + (clamp(value01, 0, 1) * DIAL_SWEEP);
+      needleEl.style.transform = `translateX(-50%) rotate(${ang}deg)`;
+      needleEl.classList.toggle("danger", danger);
+    }
+
+    // ---------------- Loop ----------------
+    let lastT = performance.now();
+
+    function tick(now){
+      const dt = Math.min(0.04, (now - lastT) / 1000);
+      lastT = now;
+
+      // timers
+      shiftLock = Math.max(0, shiftLock - dt);
+      grindTimer = Math.max(0, grindTimer - dt);
+      limiterCut = Math.max(0, limiterCut - dt);
+
+      grindText.textContent = grindTimer > 0 ? "GRIND!" : "";
+      hudGrind.style.display = grindTimer > 0 ? "inline-block" : "none";
+
+      // inputs
+      if (keys.space) throttle = clamp(throttle + THROTTLE_RAMP * dt, 0, 1);
+      else throttle = clamp(throttle - THROTTLE_FALL * dt, 0, 1);
+
+      clutch = keys.lshift;
+
+      throttleText.textContent = `${Math.round(throttle * 100)}%`;
+      throttleDot.classList.toggle("on", throttle > 0.02);
+
+      clutchText.textContent = clutch ? "Pressed" : "Engaged";
+      clutchDot.classList.toggle("on", clutch);
+
+      hudThrottle.textContent = `${Math.round(throttle * 100)}%`;
+      hudClutch.textContent = clutch ? "Pressed" : "Engaged";
+
+      // Rev limiter logic: if at/over redline and throttling, cut power briefly
+      const overRedline = rpm >= engine.redlineRpm;
+      const limiterArmed = rpm < engine.redlineRpm * LIMITER_RESET_RPM; // re-arm threshold
+
+      if (limiterCut <= 0 && overRedline && throttle > 0.15) {
+        limiterCut = LIMITER_CUT_TIME;
+      }
+      const limiterActive = limiterCut > 0;
+
+      hudLimiter.style.display = limiterActive ? "inline-block" : "none";
+      if (limiterActive) hudLimiter.classList.add("danger");
+      else hudLimiter.classList.remove("danger");
+
+      // drivetrain
+      const targetRpmFromWheels = clamp(engineRpmFromSpeed(speedMS), engine.idleRpm, engine.maxRpm);
+      const drivetrainCoupled = (!clutch && !neutral);
+
+      // apply limiter as throttle cut (hard cut)
+      const effectiveThrottle = limiterActive ? 0 : throttle;
+
+      if (!drivetrainCoupled) {
+        const freeTarget = engine.idleRpm + effectiveThrottle * (engine.maxRpm - engine.idleRpm);
+        rpm = lerp(rpm, freeTarget, 1 - Math.exp(-RPM_RESPONSE * dt));
+      } else {
+        const pull = engine.idleRpm + effectiveThrottle * (engine.maxRpm - engine.idleRpm);
+        const mixedTarget = Math.max(targetRpmFromWheels, lerp(targetRpmFromWheels, pull, 0.25));
+        rpm = lerp(rpm, mixedTarget, 1 - Math.exp(-CLUTCH_MATCH_RATE * dt));
+      }
+
+      // if limiter active, encourage a small bounce drop
+      if (limiterActive) {
+        rpm = Math.max(engine.idleRpm, rpm - 2200 * dt);
+      }
+
+      // keep rpm sane
+      rpm = clamp(rpm, engine.idleRpm, engine.maxRpm);
+
+      // forces
+      let driveN = 0;
+      if (drivetrainCoupled) {
+        const ratio = currentTotalRatio();
+        const rpmNorm = clamp((rpm - engine.idleRpm) / Math.max(1, (engine.redlineRpm - engine.idleRpm)), 0, 1);
+        const fade = 1 - Math.pow(clamp((rpm - engine.redlineRpm) / Math.max(1, (engine.maxRpm - engine.redlineRpm)), 0, 1), 1.4);
+        const powerFactor = (0.55 + 0.55 * (1 - Math.abs(rpmNorm - 0.55)));
+        const wheelTorque = engine.torque * effectiveThrottle * powerFactor * ratio * fade;
+        driveN = wheelTorque / Math.max(0.01, engine.wheelRadiusM);
+      }
+
+      const dragN = DRAG * speedMS * speedMS;
+      const rollN = ROLL * (speedMS > 0 ? 1 : 0);
+      const engineBrakeN = (drivetrainCoupled ? engine.engineBraking * (rpm / engine.redlineRpm) * 160 : 0);
+
+      const netN = driveN - dragN - rollN - engineBrakeN;
+      const acc = netN / MASS;
+
+      speedMS = Math.max(0, speedMS + acc * dt);
+
+      // dials
+      const rpm01 = clamp(rpm / engine.maxRpm, 0, 1);
+      const speedKmh = speedMS * 3.6;
+      const sp01 = clamp(speedKmh / SPEED_MAX_KMH, 0, 1);
+
+      const inRed = rpm >= engine.redlineRpm;
+      setNeedle(rpmNeedle, rpm01, inRed);
+      setNeedle(speedNeedle, sp01, false);
+
+      rpmValueEl.textContent = Math.round(rpm).toLocaleString();
+      speedValueEl.textContent = Math.round(speedKmh).toLocaleString();
+
+      hudRpm.textContent = `${Math.round(rpm).toLocaleString()} rpm`;
+      hudSpeed.textContent = `${Math.round(speedKmh).toLocaleString()} km/h`;
+
+      // HUD neutral badge
+      hudNeutral.textContent = `Neutral: ${neutral ? "On" : "Off"}`;
+
+      // audio follows rpm + throttle + limiter stutter
+      setAudio(rpm, throttle, limiterActive);
+
+      requestAnimationFrame(tick);
+    }
+
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
