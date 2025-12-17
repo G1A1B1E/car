@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Manual Dials + Rev Limiter + Engine Sound</title>
+  <title>Manual Dials + Better Audio + Brake + Engine Brake</title>
   <style>
     :root{
       --bg:#070b14;
@@ -14,6 +14,7 @@
       --accent:#7aa2ff;
       --warn:#ffb86b;
       --danger:#ff6b8b;
+      --good:#66f0b0;
     }
     *{box-sizing:border-box}
     body{
@@ -28,7 +29,7 @@
       padding:24px;
       overflow-x:hidden;
     }
-    .wrap{width:min(1050px, 100%);display:grid;gap:18px;position:relative;}
+    .wrap{width:min(1100px, 100%);display:grid;gap:18px;position:relative;}
     .topbar{
       background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
       border:1px solid var(--border);
@@ -50,7 +51,7 @@
       padding:10px 12px;
       border-radius:12px;
       outline:none;
-      font-weight:600;
+      font-weight:700;
       cursor:pointer;
     }
     .pill{
@@ -78,9 +79,13 @@
       background: var(--danger);
       box-shadow: 0 0 0 3px rgba(255,107,139,0.22), 0 0 18px rgba(255,107,139,0.35);
     }
+    .dot.good.on{
+      background: var(--good);
+      box-shadow: 0 0 0 3px rgba(102,240,176,0.22), 0 0 18px rgba(102,240,176,0.35);
+    }
 
     .grid{display:grid;grid-template-columns: 1fr 1fr;gap:18px;}
-    @media (max-width: 860px){.grid{grid-template-columns:1fr}}
+    @media (max-width: 900px){.grid{grid-template-columns:1fr}}
 
     .card{
       background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
@@ -94,7 +99,7 @@
     .card::after{
       content:"";
       position:absolute;inset:-120px -120px auto auto;
-      width:240px;height:240px;
+      width:260px;height:260px;
       background: radial-gradient(circle at 30% 30%, rgba(122,162,255,0.22), transparent 62%);
       pointer-events:none;
       transform: rotate(8deg);
@@ -169,8 +174,8 @@
       box-shadow: 0 10px 30px rgba(0,0,0,0.35);
     }
     .label{position:absolute;bottom:10%;left:50%;transform:translateX(-50%);text-align:center;}
-    .label .title{font-weight:800;letter-spacing:0.08em;text-transform:uppercase;font-size:13px;color: var(--muted);}
-    .label .value{font-size:44px;font-weight:900;line-height:1.0;margin-top:6px;}
+    .label .title{font-weight:900;letter-spacing:0.14em;text-transform:uppercase;font-size:12px;color: var(--muted);}
+    .label .value{font-size:44px;font-weight:1000;line-height:1.0;margin-top:6px;}
     .label .unit{font-size:14px;color: var(--muted);margin-top:6px;}
 
     .footer{
@@ -185,10 +190,9 @@
       border-bottom-color: rgba(0,0,0,0.35);
       padding:3px 7px;border-radius:8px;
       color: var(--text);
-      font-weight:700;font-size:12px;
+      font-weight:900;font-size:12px;
     }
 
-    /* HUD overlay */
     .hud{
       position:fixed;
       top:16px;
@@ -200,7 +204,7 @@
       background: rgba(10,16,34,0.72);
       backdrop-filter: blur(10px);
       box-shadow: 0 12px 40px rgba(0,0,0,0.35);
-      min-width: 220px;
+      min-width: 255px;
     }
     .hud h3{
       margin:0 0 8px 0;
@@ -222,19 +226,14 @@
       font-variant-numeric: tabular-nums;
     }
     .hud .k{color:var(--muted); font-size:12px;}
-    .hud .v{font-weight:900; font-size:14px;}
-    .hud .big{
-      font-size:34px;
-      font-weight:1000;
-      line-height:1;
-      letter-spacing:0.02em;
-    }
+    .hud .v{font-weight:1000; font-size:14px;}
+    .hud .big{font-size:34px;font-weight:1100;line-height:1;letter-spacing:0.02em;}
     .hud .sub{
-      margin-top:6px;
+      margin-top:8px;
       color:var(--muted);
       font-size:12px;
       display:flex;
-      gap:10px;
+      gap:8px;
       flex-wrap:wrap;
     }
     .badge{
@@ -242,26 +241,28 @@
       background: rgba(255,255,255,0.05);
       border-radius:999px;
       padding:4px 8px;
-      font-weight:800;
+      font-weight:900;
     }
     .badge.warn{color:var(--warn)}
     .badge.danger{color:var(--danger)}
+    .badge.good{color:var(--good)}
   </style>
 </head>
 
 <body>
-  <div class="hud" id="hud">
+  <div class="hud">
     <h3>
       HUD
-      <span class="badge" id="audioBadge">Audio: click/press to start</span>
+      <span class="badge" id="audioBadge">Audio: click/press</span>
     </h3>
+
     <div class="row">
       <div class="k">Gear</div>
       <div class="v big" id="hudGear">1</div>
     </div>
     <div class="row">
       <div class="k">RPM</div>
-      <div class="v" id="hudRpm">0</div>
+      <div class="v" id="hudRpm">0 rpm</div>
     </div>
     <div class="row">
       <div class="k">Speed</div>
@@ -272,13 +273,23 @@
       <div class="v" id="hudThrottle">0%</div>
     </div>
     <div class="row">
+      <div class="k">Brake</div>
+      <div class="v" id="hudBrake">0%</div>
+    </div>
+    <div class="row">
       <div class="k">Clutch</div>
       <div class="v" id="hudClutch">Engaged</div>
     </div>
+    <div class="row">
+      <div class="k">Engine brake</div>
+      <div class="v" id="hudEB">0%</div>
+    </div>
+
     <div class="sub">
       <span class="badge" id="hudNeutral">Neutral: Off</span>
       <span class="badge warn" id="hudLimiter" style="display:none;">Limiter: CUT</span>
       <span class="badge warn" id="hudGrind" style="display:none;">GRIND</span>
+      <span class="badge good" id="hudBrakeOn" style="display:none;">BRAKING</span>
     </div>
   </div>
 
@@ -290,6 +301,11 @@
         <div class="pill" title="Hold Space to accelerate">
           <span class="dot" id="throttleDot"></span>
           Throttle: <span id="throttleText">0%</span> (<kbd>Space</kbd>)
+        </div>
+
+        <div class="pill" title="Hold B to brake">
+          <span class="dot danger" id="brakeDot"></span>
+          Brake: <span id="brakeText">0%</span> (<kbd>B</kbd>)
         </div>
 
         <div class="pill" title="Hold Left Shift for clutch">
@@ -307,9 +323,9 @@
         </div>
       </div>
 
-      <div class="pill" title="Manual transmission-ish">
+      <div class="pill">
         Gear: <strong id="gearText">1</strong> · Redline: <strong id="redlineText">—</strong> RPM ·
-        <span id="grindText" style="color:var(--warn); font-weight:800;"></span>
+        <span id="grindText" style="color:var(--warn); font-weight:900;"></span>
       </div>
     </div>
 
@@ -347,31 +363,50 @@
 
     <div class="footer">
       <div>
-        Controls: <kbd>Space</kbd> throttle · <kbd>LShift</kbd> clutch · <kbd>Q</kbd>/<kbd>E</kbd> gears · <kbd>N</kbd> neutral.
+        <kbd>Space</kbd> throttle · <kbd>B</kbd> brake · <kbd>LShift</kbd> clutch · <kbd>Q</kbd>/<kbd>E</kbd> gears · <kbd>N</kbd> neutral
       </div>
       <div id="engineInfo"></div>
     </div>
   </div>
 
   <script>
-    // ---------------- Engines ----------------
+    // ---------------- Engine presets + "sound character" ----------------
+    // soundProfile:
+    //   type: "v8" | "diesel" | "sport" | "econ"
+    //   cylinders: used for a slightly nicer harmonic mapping
+    //   idleLop: how much amplitude wobble at idle (v8)
+    //   whistle: how much turbo whine + bandpass noise (diesel)
     const ENGINES = [
-      { id:"i4", name:"Inline-4 (Economy)", idleRpm:800, redlineRpm:6500, maxRpm:7000, torque:155, engineBraking:0.18, finalDrive:3.85, gearRatios:[3.60,2.12,1.36,1.03,0.82], wheelRadiusM:0.31 },
-      { id:"v6", name:"V6 (Sport)", idleRpm:850, redlineRpm:7200, maxRpm:7800, torque:260, engineBraking:0.15, finalDrive:3.55, gearRatios:[3.25,2.05,1.42,1.08,0.86,0.72], wheelRadiusM:0.33 },
-      { id:"v8", name:"V8 (Muscle)", idleRpm:750, redlineRpm:6200, maxRpm:6800, torque:420, engineBraking:0.14, finalDrive:3.31, gearRatios:[2.97,2.07,1.43,1.00,0.84,0.56], wheelRadiusM:0.34 },
-      { id:"diesel", name:"Turbo Diesel (Low RPM)", idleRpm:700, redlineRpm:4500, maxRpm:4800, torque:380, engineBraking:0.22, finalDrive:3.90, gearRatios:[3.90,2.20,1.45,1.06,0.79,0.63], wheelRadiusM:0.33 },
+      { id:"i4", name:"Inline-4 (Economy)", idleRpm:800, redlineRpm:6500, maxRpm:7000, torque:155, finalDrive:3.85, gearRatios:[3.60,2.12,1.36,1.03,0.82], wheelRadiusM:0.31,
+        engineBrakingStrength: 0.22, brakeStrength: 1.00,
+        soundProfile:{ type:"econ", cylinders:4, idleLop:0.08, whistle:0.03 }
+      },
+      { id:"v6", name:"V6 (Sport)", idleRpm:850, redlineRpm:7200, maxRpm:7800, torque:260, finalDrive:3.55, gearRatios:[3.25,2.05,1.42,1.08,0.86,0.72], wheelRadiusM:0.33,
+        engineBrakingStrength: 0.18, brakeStrength: 1.05,
+        soundProfile:{ type:"sport", cylinders:6, idleLop:0.10, whistle:0.06 }
+      },
+      { id:"v8", name:"V8 (Loping)", idleRpm:750, redlineRpm:6200, maxRpm:6800, torque:420, finalDrive:3.31, gearRatios:[2.97,2.07,1.43,1.00,0.84,0.56], wheelRadiusM:0.34,
+        engineBrakingStrength: 0.16, brakeStrength: 1.10,
+        soundProfile:{ type:"v8", cylinders:8, idleLop:0.32, whistle:0.02 }
+      },
+      { id:"diesel", name:"Turbo Diesel (Whistly)", idleRpm:700, redlineRpm:4500, maxRpm:4800, torque:380, finalDrive:3.90, gearRatios:[3.90,2.20,1.45,1.06,0.79,0.63], wheelRadiusM:0.33,
+        engineBrakingStrength: 0.30, brakeStrength: 1.00,
+        soundProfile:{ type:"diesel", cylinders:4, idleLop:0.12, whistle:0.45 }
+      },
     ];
 
-    // ---------------- UI ----------------
+    // ---------------- UI refs ----------------
     const engineSelect = document.getElementById("engineSelect");
     const rpmNeedle = document.getElementById("rpmNeedle");
     const speedNeedle = document.getElementById("speedNeedle");
     const rpmValueEl = document.getElementById("rpmValue");
     const speedValueEl = document.getElementById("speedValue");
     const throttleText = document.getElementById("throttleText");
+    const brakeText = document.getElementById("brakeText");
     const clutchText = document.getElementById("clutchText");
     const neutralText = document.getElementById("neutralText");
     const throttleDot = document.getElementById("throttleDot");
+    const brakeDot = document.getElementById("brakeDot");
     const clutchDot = document.getElementById("clutchDot");
     const neutralDot = document.getElementById("neutralDot");
     const gearText = document.getElementById("gearText");
@@ -384,10 +419,13 @@
     const hudRpm = document.getElementById("hudRpm");
     const hudSpeed = document.getElementById("hudSpeed");
     const hudThrottle = document.getElementById("hudThrottle");
+    const hudBrake = document.getElementById("hudBrake");
     const hudClutch = document.getElementById("hudClutch");
+    const hudEB = document.getElementById("hudEB");
     const hudNeutral = document.getElementById("hudNeutral");
     const hudLimiter = document.getElementById("hudLimiter");
     const hudGrind = document.getElementById("hudGrind");
+    const hudBrakeOn = document.getElementById("hudBrakeOn");
     const audioBadge = document.getElementById("audioBadge");
 
     for (const e of ENGINES) {
@@ -397,123 +435,288 @@
       engineSelect.appendChild(opt);
     }
 
-    // ---------------- Simulation ----------------
+    // ---------------- Simulation state ----------------
     let engine = ENGINES[0];
     let throttle = 0;     // 0..1
+    let brake = 0;        // 0..1
     let clutch = false;   // LShift
     let neutral = false;  // N toggle
     let gear = 1;
     let rpm = engine.idleRpm;
     let speedMS = 0;
 
-    // physics-ish constants
+    // "physics" constants (tuned to feel nicer than the earlier version)
     const MASS = 1450;
-    const DRAG = 0.36;
-    const ROLL = 12.0;
-    const CLUTCH_MATCH_RATE = 10.0;
-    const RPM_RESPONSE = 8.0;
-    const THROTTLE_RAMP = 2.8;
-    const THROTTLE_FALL = 3.6;
+    const DRAG = 0.35;
+    const ROLL = 18.0;          // a bit more rolling loss so it doesn't coast forever
+    const CLUTCH_MATCH_RATE = 11.0;
+    const RPM_RESPONSE = 9.0;
+    const THROTTLE_RAMP = 3.0;
+    const THROTTLE_FALL = 3.8;
+    const BRAKE_RAMP = 4.2;
+    const BRAKE_FALL = 5.0;
 
-    // Rev limiter bounce
-    let limiterCut = 0; // seconds remaining of cut
-    const LIMITER_CUT_TIME = 0.10;   // cut duration
-    const LIMITER_RESET_RPM = 0.94;  // re-enable when rpm < 94% redline
+    // rev limiter bounce
+    let limiterCut = 0;
+    const LIMITER_CUT_TIME = 0.11;
+    const LIMITER_RESET_RPM = 0.93;
 
-    // Shift / grind feedback
+    // shift/grind
     let shiftLock = 0;
     let grindTimer = 0;
 
-    // Dials
+    // dials
     const DIAL_MIN_ANGLE = -120;
     const DIAL_MAX_ANGLE = 120;
     const DIAL_SWEEP = DIAL_MAX_ANGLE - DIAL_MIN_ANGLE;
     const SPEED_MAX_KMH = 260;
 
-    // ---------------- Audio (WebAudio) ----------------
+    const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+    const lerp = (a,b,t) => a + (b-a) * t;
+
+    // ---------------- WebAudio: 2 oscillators + noise + character ----------------
     let audioCtx = null;
-    let osc = null;
-    let gain = null;
-    let filter = null;
     let audioOn = false;
+
+    let oscSaw = null;
+    let oscTri = null;
+    let oscWhine = null;     // optional whine oscillator for diesel-ish
+    let noiseSrc = null;
+
+    let gainMain = null;
+    let gainNoise = null;
+    let gainWhine = null;
+
+    let filterMain = null;
+    let filterNoise = null;
+
+    let lfo = null;          // loping idle LFO
+    let lfoGain = null;
+
+    function createNoiseBuffer(ctx, seconds=2){
+      const sampleRate = ctx.sampleRate;
+      const length = Math.floor(sampleRate * seconds);
+      const buffer = ctx.createBuffer(1, length, sampleRate);
+      const data = buffer.getChannelData(0);
+      // pink-ish-ish (super cheap): integrate white noise with leakage
+      let b0=0;
+      for (let i=0;i<length;i++){
+        const white = (Math.random()*2 - 1);
+        b0 = 0.98*b0 + 0.02*white;
+        data[i] = b0;
+      }
+      return buffer;
+    }
 
     function initAudio(){
       if (audioOn) return;
       try{
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        osc = audioCtx.createOscillator();
-        gain = audioCtx.createGain();
-        filter = audioCtx.createBiquadFilter();
 
-        // engine-ish sound chain: osc -> filter -> gain -> dest
-        osc.type = "sawtooth";
-        filter.type = "lowpass";
-        filter.frequency.value = 800;
-        filter.Q.value = 0.7;
+        oscSaw = audioCtx.createOscillator();
+        oscTri = audioCtx.createOscillator();
+        oscWhine = audioCtx.createOscillator();
 
-        gain.gain.value = 0.0001;
+        oscSaw.type = "sawtooth";
+        oscTri.type = "triangle";
+        oscWhine.type = "sine";
 
-        osc.connect(filter);
-        filter.connect(gain);
-        gain.connect(audioCtx.destination);
+        gainMain = audioCtx.createGain();
+        gainNoise = audioCtx.createGain();
+        gainWhine = audioCtx.createGain();
 
-        osc.start();
+        filterMain = audioCtx.createBiquadFilter();
+        filterMain.type = "lowpass";
+        filterMain.frequency.value = 900;
+        filterMain.Q.value = 0.75;
+
+        filterNoise = audioCtx.createBiquadFilter();
+        filterNoise.type = "bandpass";
+        filterNoise.frequency.value = 1200;
+        filterNoise.Q.value = 2.5;
+
+        // loping LFO (AM)
+        lfo = audioCtx.createOscillator();
+        lfo.type = "sine";
+        lfo.frequency.value = 2.0;
+        lfoGain = audioCtx.createGain();
+        lfoGain.gain.value = 0.0; // set per engine
+
+        // wire main: (saw + tri) -> filterMain -> gainMain -> destination
+        const sum = audioCtx.createGain();
+        sum.gain.value = 1.0;
+
+        oscSaw.connect(sum);
+        oscTri.connect(sum);
+
+        sum.connect(filterMain);
+        filterMain.connect(gainMain);
+        gainMain.connect(audioCtx.destination);
+
+        // noise: noise -> filterNoise -> gainNoise -> destination
+        const noiseBuffer = createNoiseBuffer(audioCtx, 2);
+        noiseSrc = audioCtx.createBufferSource();
+        noiseSrc.buffer = noiseBuffer;
+        noiseSrc.loop = true;
+
+        noiseSrc.connect(filterNoise);
+        filterNoise.connect(gainNoise);
+        gainNoise.connect(audioCtx.destination);
+
+        // whine: oscWhine -> gainWhine -> destination
+        oscWhine.connect(gainWhine);
+        gainWhine.connect(audioCtx.destination);
+
+        // LFO AM: lfo -> lfoGain -> gainMain.gain
+        lfo.connect(lfoGain);
+        lfoGain.connect(gainMain.gain);
+
+        // start
+        gainMain.gain.value = 0.0001;
+        gainNoise.gain.value = 0.0001;
+        gainWhine.gain.value = 0.0001;
+
+        oscSaw.start();
+        oscTri.start();
+        oscWhine.start();
+        noiseSrc.start();
+        lfo.start();
+
         audioOn = true;
         audioBadge.textContent = "Audio: ON";
-      }catch(err){
+      }catch(e){
         audioBadge.textContent = "Audio: blocked";
       }
     }
 
-    function setAudio(rpmNow, throttleNow, limiterActive){
+    // browser gesture requirement
+    window.addEventListener("pointerdown", initAudio, { once:false });
+    window.addEventListener("keydown", initAudio, { once:false });
+
+    // Update audio each frame
+    function setAudio(rpmNow, throttleNow, limiterActive, engineBrake01, brake01){
       if (!audioOn) return;
 
-      // frequency mapping: idle ~ 40-60hz, redline ~ 180-260hz depending engine
-      // keep it stable with a soft curve
+      const prof = engine.soundProfile;
+
+      // Normalize RPM around redline for nicer curves
       const rpmN = clamp((rpmNow - engine.idleRpm) / Math.max(1, (engine.redlineRpm - engine.idleRpm)), 0, 1);
-      const baseHz = 45 + rpmN * 180;
 
-      // limiter makes it “stutter”
-      const hz = limiterActive ? baseHz * 0.55 : baseHz;
+      // Base "engine" pitch. Not physically accurate; just sounds plausible.
+      // Use cylinder count to push perceived "pulse" higher for more cylinders.
+      const cylFactor = clamp(prof.cylinders / 8, 0.5, 1.2);
+      const baseHz = (42 + rpmN * 200) * cylFactor;
 
-      // volume from throttle + rpm (but never too loud)
-      const vol = clamp(0.02 + throttleNow * 0.20 + rpmN * 0.05, 0, 0.30);
+      // Limiter makes it stutter
+      const hzMain = limiterActive ? baseHz * 0.60 : baseHz;
 
-      // filter opens with throttle (more “bite”)
-      const cutoff = 600 + throttleNow * 2400 + rpmN * 600;
+      // Mix saw + triangle: more triangle at low throttle (smoother), more saw at high throttle (bite)
+      const sawAmt = clamp(0.25 + throttleNow * 0.75, 0, 1);
+      const triAmt = 1 - (0.35 + throttleNow * 0.55);
 
+      // overall volume:
+      // - throttle increases volume
+      // - engine braking adds a bit (revvy “whine”)
+      // - brake slightly dampens (feels like load)
+      let vol = 0.02 + throttleNow * 0.22 + rpmN * 0.06 + engineBrake01 * 0.08;
+      vol *= (1 - 0.25 * brake01);
+      vol = clamp(vol, 0.0, 0.33);
+
+      // filter opens with throttle + rpm
+      let cutoff = 700 + throttleNow * 2700 + rpmN * 900;
+
+      // V8: fatter low end + loping at idle
+      // Diesel: whistle + noisy turbo bandpass that grows with throttle/rpm
       const t = audioCtx.currentTime;
-      osc.frequency.setTargetAtTime(hz, t, 0.02);
-      filter.frequency.setTargetAtTime(cutoff, t, 0.03);
 
-      // soft fade when not throttling
-      const targetGain = (speedMS > 0 || throttleNow > 0.03) ? vol : 0.01;
-      gain.gain.setTargetAtTime(targetGain, t, 0.04);
+      // Main osc frequencies: slightly detuned for thickness
+      oscSaw.frequency.setTargetAtTime(hzMain * 1.00, t, 0.02);
+      oscTri.frequency.setTargetAtTime(hzMain * 0.50, t, 0.02); // triangle an octave down-ish
+
+      // Set main gain with a tiny floor so you always hear idle if audio on
+      const idleAudible = 0.015 + rpmN * 0.01;
+      gainMain.gain.setTargetAtTime(Math.max(idleAudible, vol), t, 0.04);
+
+      // LFO amount: mostly at low RPM, strongest for V8
+      const idleZone = clamp(1 - rpmN * 1.2, 0, 1); // 1 at idle-ish, fades away
+      const lopAmt = prof.idleLop * idleZone * (0.6 + 0.4 * (1 - throttleNow));
+      lfo.frequency.setTargetAtTime(1.6 + rpmN * 2.4, t, 0.06);
+      lfoGain.gain.setTargetAtTime(lopAmt, t, 0.08);
+
+      // Main filter shaping per engine
+      if (prof.type === "v8") {
+        cutoff *= 0.92; // darker
+        filterMain.Q.value = 0.85;
+      } else if (prof.type === "diesel") {
+        cutoff *= 0.85; // darker main engine
+        filterMain.Q.value = 0.90;
+      } else {
+        filterMain.Q.value = 0.75;
+      }
+      filterMain.frequency.setTargetAtTime(cutoff, t, 0.04);
+
+      // Noise layer: subtle air/mechanical + turbo.
+      // For diesel, we push bandpass + gain to create "whistle" impression.
+      const turboN = clamp((rpmN * 0.5 + throttleNow * 0.9), 0, 1);
+      const noiseAmt = clamp(0.006 + throttleNow * 0.02 + engineBrake01 * 0.01, 0, 0.05);
+
+      let noiseGain = noiseAmt;
+      let noiseFreq = 1200 + turboN * 1800;
+      let noiseQ = 2.0 + turboN * 3.0;
+
+      if (prof.type === "diesel") {
+        noiseGain += prof.whistle * (0.02 + turboN * 0.08);
+        noiseFreq = 900 + turboN * 2800;
+        noiseQ = 4.0 + turboN * 6.0;
+      } else if (prof.type === "sport") {
+        noiseGain += prof.whistle * (0.01 + turboN * 0.03);
+        noiseFreq = 1100 + turboN * 2200;
+        noiseQ = 3.0 + turboN * 4.0;
+      }
+
+      filterNoise.frequency.setTargetAtTime(noiseFreq, t, 0.05);
+      filterNoise.Q = filterNoise.Q || {};
+      filterNoise.Q.value = noiseQ;
+      gainNoise.gain.setTargetAtTime(noiseGain, t, 0.06);
+
+      // Whine oscillator (diesel turbo-ish / sport induction):
+      // This is the "whistly" part. Keep it subtle.
+      const whineBase = 180 + turboN * 900;
+      const whineHz = limiterActive ? whineBase * 0.65 : whineBase;
+
+      let whineGain = 0.0;
+      if (prof.type === "diesel") {
+        whineGain = prof.whistle * (0.005 + turboN * 0.05);
+      } else if (prof.type === "sport") {
+        whineGain = prof.whistle * (0.003 + turboN * 0.02);
+      } else {
+        whineGain = 0.0;
+      }
+
+      // Engine braking = slightly more whine as load flips
+      whineGain += engineBrake01 * 0.01;
+
+      oscWhine.frequency.setTargetAtTime(whineHz, t, 0.05);
+      gainWhine.gain.setTargetAtTime(clamp(whineGain, 0, 0.08), t, 0.06);
     }
 
-    // Start audio on first user gesture (browser requirement)
-    window.addEventListener("pointerdown", initAudio, { once:false });
-    window.addEventListener("keydown", (e)=>{ initAudio(); }, { once:false });
-
     // ---------------- Input ----------------
-    const keys = { space:false, lshift:false };
+    const keys = { space:false, b:false, lshift:false };
 
     window.addEventListener("keydown", (e) => {
       if (e.code === "Space") { keys.space = true; e.preventDefault(); }
+      if (e.code === "KeyB") { keys.b = true; e.preventDefault(); }
       if (e.code === "ShiftLeft") { keys.lshift = true; e.preventDefault(); }
 
       if (e.code === "KeyE") { tryShift(+1); e.preventDefault(); }
       if (e.code === "KeyQ") { tryShift(-1); e.preventDefault(); }
 
-      if (e.code === "KeyN") {
-        neutral = !neutral;
-        updateHeader();
-        e.preventDefault();
-      }
+      if (e.code === "KeyN") { neutral = !neutral; updateHeader(); e.preventDefault(); }
     });
 
     window.addEventListener("keyup", (e) => {
       if (e.code === "Space") { keys.space = false; e.preventDefault(); }
+      if (e.code === "KeyB") { keys.b = false; e.preventDefault(); }
       if (e.code === "ShiftLeft") { keys.lshift = false; e.preventDefault(); }
     });
 
@@ -525,14 +728,9 @@
       updateHeader();
     });
 
-    // ---------------- Helpers ----------------
-    const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
-    const lerp = (a,b,t) => a + (b-a) * t;
-
     function updateHeader(){
       redlineText.textContent = engine.redlineRpm.toLocaleString();
-      engineInfo.textContent = `Idle ${engine.idleRpm} · Torque ${engine.torque} · Gears ${engine.gearRatios.length}`;
-
+      engineInfo.textContent = `Idle ${engine.idleRpm} · Torque ${engine.torque} · Gears ${engine.gearRatios.length} · Brake ${engine.brakeStrength.toFixed(2)} · EB ${engine.engineBrakingStrength.toFixed(2)}`;
       neutralText.textContent = neutral ? "On" : "Off";
       neutralDot.classList.toggle("on", neutral);
 
@@ -576,7 +774,7 @@
       if (!clutch) {
         grindTimer = 0.55;
         shiftLock = 0.25;
-        rpm = Math.max(engine.idleRpm, rpm - 600);
+        rpm = Math.max(engine.idleRpm, rpm - 650);
       } else {
         shiftLock = 0.12;
       }
@@ -598,7 +796,6 @@
       const dt = Math.min(0.04, (now - lastT) / 1000);
       lastT = now;
 
-      // timers
       shiftLock = Math.max(0, shiftLock - dt);
       grindTimer = Math.max(0, grindTimer - dt);
       limiterCut = Math.max(0, limiterCut - dt);
@@ -606,98 +803,122 @@
       grindText.textContent = grindTimer > 0 ? "GRIND!" : "";
       hudGrind.style.display = grindTimer > 0 ? "inline-block" : "none";
 
-      // inputs
+      // throttle ramp
       if (keys.space) throttle = clamp(throttle + THROTTLE_RAMP * dt, 0, 1);
       else throttle = clamp(throttle - THROTTLE_FALL * dt, 0, 1);
 
+      // brake ramp
+      if (keys.b) brake = clamp(brake + BRAKE_RAMP * dt, 0, 1);
+      else brake = clamp(brake - BRAKE_FALL * dt, 0, 1);
+
       clutch = keys.lshift;
 
+      // UI
       throttleText.textContent = `${Math.round(throttle * 100)}%`;
+      brakeText.textContent = `${Math.round(brake * 100)}%`;
       throttleDot.classList.toggle("on", throttle > 0.02);
+      brakeDot.classList.toggle("on", brake > 0.02);
 
       clutchText.textContent = clutch ? "Pressed" : "Engaged";
       clutchDot.classList.toggle("on", clutch);
 
       hudThrottle.textContent = `${Math.round(throttle * 100)}%`;
+      hudBrake.textContent = `${Math.round(brake * 100)}%`;
       hudClutch.textContent = clutch ? "Pressed" : "Engaged";
 
-      // Rev limiter logic: if at/over redline and throttling, cut power briefly
-      const overRedline = rpm >= engine.redlineRpm;
-      const limiterArmed = rpm < engine.redlineRpm * LIMITER_RESET_RPM; // re-arm threshold
+      hudBrakeOn.style.display = (brake > 0.02) ? "inline-block" : "none";
 
-      if (limiterCut <= 0 && overRedline && throttle > 0.15) {
+      // limiter logic
+      const overRedline = rpm >= engine.redlineRpm;
+      if (limiterCut <= 0 && overRedline && throttle > 0.18) {
         limiterCut = LIMITER_CUT_TIME;
       }
       const limiterActive = limiterCut > 0;
 
       hudLimiter.style.display = limiterActive ? "inline-block" : "none";
-      if (limiterActive) hudLimiter.classList.add("danger");
-      else hudLimiter.classList.remove("danger");
 
       // drivetrain
       const targetRpmFromWheels = clamp(engineRpmFromSpeed(speedMS), engine.idleRpm, engine.maxRpm);
       const drivetrainCoupled = (!clutch && !neutral);
 
-      // apply limiter as throttle cut (hard cut)
       const effectiveThrottle = limiterActive ? 0 : throttle;
 
+      // Engine braking amount (0..1) depends on:
+      // - in gear (coupled)
+      // - low throttle
+      // - rpm above idle
+      let engineBrake01 = 0;
+      if (drivetrainCoupled) {
+        const offThrottle = clamp(1 - effectiveThrottle * 3.0, 0, 1);
+        const rpmAbove = clamp((rpm - engine.idleRpm) / Math.max(1, (engine.redlineRpm - engine.idleRpm)), 0, 1);
+        engineBrake01 = offThrottle * (0.25 + 0.75 * rpmAbove);
+      }
+      hudEB.textContent = `${Math.round(engineBrake01 * 100)}%`;
+
+      // RPM dynamics
       if (!drivetrainCoupled) {
+        // free rev
         const freeTarget = engine.idleRpm + effectiveThrottle * (engine.maxRpm - engine.idleRpm);
         rpm = lerp(rpm, freeTarget, 1 - Math.exp(-RPM_RESPONSE * dt));
       } else {
+        // coupled: mostly match wheels + pull upward slightly with throttle
         const pull = engine.idleRpm + effectiveThrottle * (engine.maxRpm - engine.idleRpm);
-        const mixedTarget = Math.max(targetRpmFromWheels, lerp(targetRpmFromWheels, pull, 0.25));
+        const mixedTarget = Math.max(targetRpmFromWheels, lerp(targetRpmFromWheels, pull, 0.22));
         rpm = lerp(rpm, mixedTarget, 1 - Math.exp(-CLUTCH_MATCH_RATE * dt));
       }
 
-      // if limiter active, encourage a small bounce drop
-      if (limiterActive) {
-        rpm = Math.max(engine.idleRpm, rpm - 2200 * dt);
-      }
+      // limiter bounce drop
+      if (limiterActive) rpm = Math.max(engine.idleRpm, rpm - 2500 * dt);
 
-      // keep rpm sane
       rpm = clamp(rpm, engine.idleRpm, engine.maxRpm);
 
-      // forces
+      // Forces:
+      // drive force
       let driveN = 0;
       if (drivetrainCoupled) {
         const ratio = currentTotalRatio();
-        const rpmNorm = clamp((rpm - engine.idleRpm) / Math.max(1, (engine.redlineRpm - engine.idleRpm)), 0, 1);
-        const fade = 1 - Math.pow(clamp((rpm - engine.redlineRpm) / Math.max(1, (engine.maxRpm - engine.redlineRpm)), 0, 1), 1.4);
-        const powerFactor = (0.55 + 0.55 * (1 - Math.abs(rpmNorm - 0.55)));
+
+        // torque curve-ish: midrange bump, fade near redline
+        const rpmN = clamp((rpm - engine.idleRpm) / Math.max(1, (engine.redlineRpm - engine.idleRpm)), 0, 1);
+        const mid = 1 - Math.abs(rpmN - 0.55); // peak near 0.55
+        const powerFactor = clamp(0.55 + 0.65 * mid, 0, 1.3);
+        const fade = 1 - Math.pow(clamp((rpm - engine.redlineRpm) / Math.max(1, (engine.maxRpm - engine.redlineRpm)), 0, 1), 1.3);
+
         const wheelTorque = engine.torque * effectiveThrottle * powerFactor * ratio * fade;
         driveN = wheelTorque / Math.max(0.01, engine.wheelRadiusM);
       }
 
+      // resistive forces
       const dragN = DRAG * speedMS * speedMS;
       const rollN = ROLL * (speedMS > 0 ? 1 : 0);
-      const engineBrakeN = (drivetrainCoupled ? engine.engineBraking * (rpm / engine.redlineRpm) * 160 : 0);
 
-      const netN = driveN - dragN - rollN - engineBrakeN;
+      // engine braking force (stronger than before, but only when coupled)
+      const engineBrakeN = drivetrainCoupled ? (engine.engineBrakingStrength * engineBrake01 * 2200) : 0;
+
+      // foot brake force (scaled by speed a bit so it doesn’t insta-freeze at 1 km/h)
+      const speedFactor = clamp(0.35 + (speedMS * 3.6) / 180, 0.35, 1.0);
+      const brakeN = brake * engine.brakeStrength * 9000 * speedFactor;
+
+      const netN = driveN - dragN - rollN - engineBrakeN - brakeN;
       const acc = netN / MASS;
 
       speedMS = Math.max(0, speedMS + acc * dt);
 
-      // dials
-      const rpm01 = clamp(rpm / engine.maxRpm, 0, 1);
+      // Dials + HUD
       const speedKmh = speedMS * 3.6;
-      const sp01 = clamp(speedKmh / SPEED_MAX_KMH, 0, 1);
 
-      const inRed = rpm >= engine.redlineRpm;
-      setNeedle(rpmNeedle, rpm01, inRed);
-      setNeedle(speedNeedle, sp01, false);
+      setNeedle(rpmNeedle, rpm / engine.maxRpm, rpm >= engine.redlineRpm);
+      setNeedle(speedNeedle, speedKmh / SPEED_MAX_KMH, false);
 
       rpmValueEl.textContent = Math.round(rpm).toLocaleString();
       speedValueEl.textContent = Math.round(speedKmh).toLocaleString();
 
       hudRpm.textContent = `${Math.round(rpm).toLocaleString()} rpm`;
       hudSpeed.textContent = `${Math.round(speedKmh).toLocaleString()} km/h`;
-
-      // HUD neutral badge
       hudNeutral.textContent = `Neutral: ${neutral ? "On" : "Off"}`;
 
-      // audio follows rpm + throttle + limiter stutter
-      setAudio(rpm, throttle, limiterActive);
+      // Audio
+      setAudio(rpm, throttle, limiterActive, engineBrake01, brake);
 
       requestAnimationFrame(tick);
     }
